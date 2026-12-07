@@ -629,6 +629,10 @@ func (r ApkCertInfo) Encode(ctx gobtools.EncContext, buf *bytes.Buffer) error {
 		return err
 	}
 
+	if err = gobtools.EncodeString(buf, r.Compressed); err != nil {
+		return err
+	}
+
 	if err = gobtools.EncodeBool(buf, r.Test); err != nil {
 		return err
 	}
@@ -637,7 +641,7 @@ func (r ApkCertInfo) Encode(ctx gobtools.EncContext, buf *bytes.Buffer) error {
 
 func (r ApkCertInfo) CustomHash(hasher *proptools.Hasher) error {
 	hasher.WriteString(":java.ApkCertInfo")
-	hasher.WriteInt(4)
+	hasher.WriteInt(5)
 	hasher.WriteString(":java.android.Path")
 	val1 := r.ApkCertsFile == nil
 	if val1 {
@@ -666,6 +670,8 @@ func (r ApkCertInfo) CustomHash(hasher *proptools.Hasher) error {
 	}
 	hasher.WriteString(":.string")
 	hasher.WriteString(r.Name)
+	hasher.WriteString(":.string")
+	hasher.WriteString(r.Compressed)
 	hasher.WriteString(":.bool")
 	if r.Test {
 		hasher.WriteByte(1)
@@ -691,6 +697,11 @@ func (r *ApkCertInfo) Decode(ctx gobtools.EncContext, buf *bytes.Reader) error {
 	}
 
 	err = gobtools.DecodeString(buf, &r.Name)
+	if err != nil {
+		return err
+	}
+
+	err = gobtools.DecodeString(buf, &r.Compressed)
 	if err != nil {
 		return err
 	}

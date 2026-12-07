@@ -363,6 +363,39 @@ func TestAndroidAppImport_DpiVariants(t *testing.T) {
 	}
 }
 
+func TestAndroidAppImport_CompressedApkCerts(t *testing.T) {
+	t.Parallel()
+	bp := `
+		android_app_import {
+			name: "foo",
+			apk: "prebuilts/apk/app.apk",
+			certificate: "platform",
+		}
+
+		android_app_import {
+			name: "foo_compressed",
+			apk: "prebuilts/apk/app.apk",
+			certificate: "platform",
+			compress_apk: true,
+		}
+		`
+	result := android.GroupFixturePreparers(
+		prepareForJavaTest,
+		android.FixtureRegisterWithContext(func(ctx android.RegistrationContext) {
+			ctx.RegisterParallelSingletonType("apkcerts_singleton", apkCertsSingletonFactory)
+		}),
+	).RunTestWithBp(t, bp)
+	output := result.SingletonForTests(t, "apkcerts_singleton").Output(
+		"apkcerts_singleton/apkcerts_without_app_sets.txt",
+	)
+	apkCerts := android.ContentFromFileRuleForTests(t, result.TestContext, output)
+
+	android.AssertStringDoesContain(t, "compressed import", apkCerts,
+		`name="foo_compressed.apk" certificate="build/make/target/product/security/platform.x509.pem" private_key="build/make/target/product/security/platform.pk8" compressed="gz" partition="system"`)
+	android.AssertStringDoesContain(t, "uncompressed import", apkCerts,
+		`name="foo.apk" certificate="build/make/target/product/security/platform.x509.pem" private_key="build/make/target/product/security/platform.pk8" partition="system"`)
+}
+
 func TestAndroidAppImport_Filename(t *testing.T) {
 	t.Parallel()
 	bp := `

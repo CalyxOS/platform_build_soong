@@ -40,6 +40,9 @@ type ApkCertInfo struct {
 	Certificate Certificate
 	Name        string
 
+	// Extension of the compressed APK, such as "gz", or empty if the APK is not compressed.
+	Compressed string
+
 	// True if LOCAL_MODULE_TAGS would contain "tests" in a make build.
 	// In make this caused the partition in the apkcerts.txt file to be "data" instead of "system"
 	Test bool
@@ -92,7 +95,7 @@ func (a *apkCertsSingleton) GenerateBuildActions(ctx android.SingletonContext) {
 					partition = "data"
 				}
 
-				apkCerts = append(apkCerts, FormatApkCertsLine(info.Certificate, info.Name, partition))
+				apkCerts = append(apkCerts, formatApkCertsLine(info.Certificate, info.Name, info.Compressed, partition))
 			}
 		}
 	})
@@ -117,6 +120,10 @@ func ApkCertsFile(ctx android.PathContext) android.WritablePath {
 }
 
 func FormatApkCertsLine(cert Certificate, name, partition string) string {
+	return formatApkCertsLine(cert, name, "", partition)
+}
+
+func formatApkCertsLine(cert Certificate, name, compressed, partition string) string {
 	pem := cert.AndroidMkString()
 	var key string
 	if cert.Key == nil {
@@ -124,5 +131,11 @@ func FormatApkCertsLine(cert Certificate, name, partition string) string {
 	} else {
 		key = cert.Key.String()
 	}
-	return fmt.Sprintf(`name="%s" certificate="%s" private_key="%s" partition="%s"`, name, pem, key, partition)
+
+	line := fmt.Sprintf(`name="%s" certificate="%s" private_key="%s"`, name, pem, key)
+	if compressed != "" {
+		line += fmt.Sprintf(` compressed="%s"`, compressed)
+	}
+
+	return line + fmt.Sprintf(` partition="%s"`, partition)
 }

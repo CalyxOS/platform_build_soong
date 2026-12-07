@@ -385,9 +385,16 @@ func (a *AndroidAppImport) GenerateAndroidBuildActions(ctx android.ModuleContext
 	}
 	setCommonAppInfo(appInfo, a)
 	android.SetProvider(ctx, AppInfoProvider, appInfo)
+
+	compressed := ""
+	if a.properties.Compress_apk.GetOrDefault(ctx, false) {
+		compressed = "gz"
+	}
+
 	android.SetProvider(ctx, ApkCertInfoProvider, ApkCertInfo{
 		Certificate: appInfo.Certificate,
 		Name:        appInfo.InstallApkName + ".apk",
+		Compressed:  compressed,
 	})
 }
 
