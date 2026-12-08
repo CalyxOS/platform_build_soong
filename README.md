@@ -1,4 +1,4 @@
-# Soong
+# Soong build
 
 Soong is one of the build systems used in Android, which is controlled by files called `Android.bp`.
 There is also the legacy Make-based build system that is controlled by files called `Android.mk`.
